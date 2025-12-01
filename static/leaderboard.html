@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>排行榜 - DayTrade训练器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+            background: #1a1a1a;
+            color: white;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #2a2a2a;
+            border-radius: 12px;
+        }
+        
+        .header h1 {
+            font-size: 32px;
+            color: #00FF00;
+        }
+        
+        .nav-buttons {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .btn {
+            padding: 10px 20px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+            text-decoration: none;
+            display: inline-block;
+        }
+        
+        .btn:hover {
+            background: #764ba2;
+            transform: translateY(-2px);
+        }
+        
+        .btn-secondary {
+            background: #444;
+        }
+        
+        .btn-secondary:hover {
+            background: #555;
+        }
+        
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .tab {
+            padding: 12px 24px;
+            background: #2a2a2a;
+            border: 2px solid #3a3a3a;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+        
+        .tab.active {
+            background: #4CAF50;
+            border-color: #00FF00;
+        }
+        
+        .leaderboard {
+            background: #2a2a2a;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        thead {
+            background: #4CAF50;
+        }
+        
+        th {
+            padding: 16px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 14px;
+        }
+        
+        td {
+            padding: 16px;
+            border-bottom: 1px solid #3a3a3a;
+        }
+        
+        tbody tr:hover {
+            background: #333;
+        }
+        
+        .rank {
+            font-weight: 700;
+            font-size: 18px;
+        }
+        
+        .rank.top1 {
+            color: #FFD700;
+        }
+        
+        .rank.top2 {
+            color: #C0C0C0;
+        }
+        
+        .rank.top3 {
+            color: #CD7F32;
+        }
+        
+        .positive {
+            color: #00FF00;
+        }
+        
+        .negative {
+            color: #FF0000;
+        }
+        
+        .username {
+            font-weight: 600;
+            font-size: 16px;
+        }
+        
+        .current-user {
+            background: rgba(76, 175, 80, 0.1);
+            border-left: 3px solid #00FF00;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            font-size: 18px;
+            color: #888;
+        }
+        
+        .user-info {
+            background: #2a2a2a;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+        }
+        
+        .user-info h2 {
+            margin-bottom: 15px;
+            color: #00FF00;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+        
+        .stat-card {
+            background: #333;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        
+        .stat-label {
+            font-size: 12px;
+            color: #888;
+            margin-bottom: 5px;
+        }
+        
+        .stat-value {
+            font-size: 24px;
+            font-weight: 700;
+        }
+        
+        /* 历史交易记录样式 */
+        .history-section {
+            background: #2a2a2a;
+            border-radius: 12px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+        
+        .history-section h2 {
+            color: #00FF00;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .history-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        .history-table th {
+            background: #3a3a3a;
+            padding: 12px;
+            text-align: left;
+            font-size: 12px;
+            color: #888;
+            text-transform: uppercase;
+        }
+        
+        .history-table td {
+            padding: 12px;
+            border-bottom: 1px solid #333;
+            font-size: 13px;
+        }
+        
+        .history-table tbody tr:hover {
+            background: #333;
+        }
+        
+        .no-data {
+            text-align: center;
+            padding: 30px;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏆 排行榜</h1>
+            <div class="nav-buttons">
+                <a href="index.html" class="btn">返回训练器</a>
+                <button class="btn btn-secondary" id="logout-btn" style="display: none;">登出</button>
+            </div>
+        </div>
+        
+        <!-- 当前用户信息 -->
+        <div class="user-info" id="user-info" style="display: none;">
+            <h2>我的最佳成绩</h2>
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-label">最佳收益率</div>
+                    <div class="stat-value positive" id="my-return">--</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">最佳胜率</div>
+                    <div class="stat-value" id="my-winrate">--</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">最佳盈亏比</div>
+                    <div class="stat-value" id="my-pf">--</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">总交易次数</div>
+                    <div class="stat-value" id="my-sessions">--</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 用户历史交易记录 -->
+        <div class="history-section" id="history-section" style="display: none;">
+            <h2>📋 我的交易记录</h2>
+            <table class="history-table">
+                <thead>
+                    <tr>
+                        <th>时间</th>
+                        <th>股票</th>
+                        <th>周期</th>
+                        <th>初始资金</th>
+                        <th>最终净值</th>
+                        <th>收益率</th>
+                        <th>胜率</th>
+                        <th>盈亏比</th>
+                        <th>交易笔数</th>
+                    </tr>
+                </thead>
+                <tbody id="history-body">
+                    <tr><td colspan="9" class="no-data">暂无交易记录</td></tr>
+                </tbody>
+            </table>
+        </div>
+        
+        <div class="tabs">
+            <div class="tab active" onclick="switchMetric('total_return')">收益率排行</div>
+            <div class="tab" onclick="switchMetric('win_rate')">胜率排行</div>
+            <div class="tab" onclick="switchMetric('profit_factor')">盈亏比排行</div>
+        </div>
+        
+        <div class="leaderboard">
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 80px;">排名</th>
+                        <th>用户名</th>
+                        <th style="width: 150px;">最佳收益率</th>
+                        <th style="width: 120px;">最佳胜率</th>
+                        <th style="width: 120px;">最佳盈亏比</th>
+                        <th style="width: 120px;">交易次数</th>
+                    </tr>
+                </thead>
+                <tbody id="leaderboard-body">
+                    <tr>
+                        <td colspan="6" class="loading">加载中...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <script>
+        let currentMetric = 'total_return';
+        let currentUser = null;
+        
+        async function checkLogin() {
+            try {
+                const response = await fetch('/api/current_user');
+                const result = await response.json();
+                
+                if (result.logged_in) {
+                    currentUser = result.username;
+                    document.getElementById('logout-btn').style.display = 'block';
+                    loadUserStats();
+                }
+            } catch (error) {
+                console.error('检查登录状态失败:', error);
+            }
+        }
+        
+        async function loadUserStats() {
+            try {
+                const response = await fetch('/api/user_stats');
+                const result = await response.json();
+                
+                if (result.success && result.best_scores) {
+                    const scores = result.best_scores;
+                    document.getElementById('user-info').style.display = 'block';
+                    document.getElementById('my-return').textContent = (scores.best_return || 0).toFixed(2) + '%';
+                    document.getElementById('my-winrate').textContent = (scores.best_win_rate || 0).toFixed(1) + '%';
+                    document.getElementById('my-pf').textContent = (scores.best_profit_factor || 0).toFixed(2);
+                    document.getElementById('my-sessions').textContent = scores.total_sessions || 0;
+                    
+                    // 显示历史交易记录
+                    if (result.recent_sessions && result.recent_sessions.length > 0) {
+                        document.getElementById('history-section').style.display = 'block';
+                        renderHistoryTable(result.recent_sessions);
+                    }
+                }
+            } catch (error) {
+                console.error('加载用户统计失败:', error);
+            }
+        }
+        
+        function renderHistoryTable(sessions) {
+            const tbody = document.getElementById('history-body');
+            
+            if (!sessions || sessions.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="9" class="no-data">暂无交易记录</td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = sessions.map(s => {
+                const returnClass = s.total_return >= 0 ? 'positive' : 'negative';
+                const returnSign = s.total_return >= 0 ? '+' : '';
+                const dateStr = s.created_at ? new Date(s.created_at).toLocaleString('zh-CN') : '--';
+                
+                return `
+                    <tr>
+                        <td>${dateStr}</td>
+                        <td>${s.dataset || '--'}</td>
+                        <td>${s.timeframe || '--'}</td>
+                        <td>$${(s.initial_balance || 0).toLocaleString()}</td>
+                        <td>$${(s.final_equity || 0).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                        <td class="${returnClass}">${returnSign}${(s.total_return || 0).toFixed(2)}%</td>
+                        <td>${(s.win_rate || 0).toFixed(1)}%</td>
+                        <td>${(s.profit_factor || 0).toFixed(2)}</td>
+                        <td>${s.total_trades || 0}笔 (${s.wins || 0}胜/${s.losses || 0}负)</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+        
+        async function loadLeaderboard() {
+            try {
+                const response = await fetch(`/api/leaderboard?metric=${currentMetric}&limit=100`);
+                const result = await response.json();
+                
+                if (result.success) {
+                    renderLeaderboard(result.leaderboard);
+                } else {
+                    showError('加载排行榜失败');
+                }
+            } catch (error) {
+                console.error('加载排行榜失败:', error);
+                showError('网络错误');
+            }
+        }
+        
+        function renderLeaderboard(data) {
+            const tbody = document.getElementById('leaderboard-body');
+            
+            if (data.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="loading">暂无数据</td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = data.map(user => {
+                let rankClass = 'rank';
+                if (user.rank === 1) rankClass += ' top1';
+                else if (user.rank === 2) rankClass += ' top2';
+                else if (user.rank === 3) rankClass += ' top3';
+                
+                const isCurrentUser = currentUser && user.username === currentUser;
+                const rowClass = isCurrentUser ? 'current-user' : '';
+                
+                const returnClass = user.best_return >= 0 ? 'positive' : 'negative';
+                
+                return `
+                    <tr class="${rowClass}">
+                        <td class="${rankClass}">#${user.rank}</td>
+                        <td class="username">${user.username}${isCurrentUser ? ' (你)' : ''}</td>
+                        <td class="${returnClass}">${user.best_return >= 0 ? '+' : ''}${user.best_return.toFixed(2)}%</td>
+                        <td>${user.best_win_rate.toFixed(1)}%</td>
+                        <td>${user.best_profit_factor.toFixed(2)}</td>
+                        <td>${user.total_sessions}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+        
+        function switchMetric(metric) {
+            currentMetric = metric;
+            
+            const tabs = document.querySelectorAll('.tab');
+            tabs.forEach(tab => tab.classList.remove('active'));
+            
+            if (metric === 'total_return') tabs[0].classList.add('active');
+            else if (metric === 'win_rate') tabs[1].classList.add('active');
+            else if (metric === 'profit_factor') tabs[2].classList.add('active');
+            
+            loadLeaderboard();
+        }
+        
+        function showError(message) {
+            const tbody = document.getElementById('leaderboard-body');
+            tbody.innerHTML = `<tr><td colspan="6" class="loading" style="color: #FF0000;">${message}</td></tr>`;
+        }
+        
+        document.getElementById('logout-btn').addEventListener('click', async () => {
+            try {
+                await fetch('/api/logout', { method: 'POST' });
+                window.location.href = 'login.html';
+            } catch (error) {
+                console.error('登出失败:', error);
+            }
+        });
+        
+        // 初始化
+        checkLogin();
+        loadLeaderboard();
+    </script>
+</body>
+</html>

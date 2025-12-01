@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DayTrade 训练器 - 专业日内交易模拟</title>
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background-color: #1a1a1a;
+            color: white;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+            height: 100vh;
+            display: flex;
+            flex-direction: row;
+            overflow: hidden;
+        }
+        
+        #main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            min-width: 0;
+        }
+        
+        #chart-container {
+            flex: 1;
+            width: 100%;
+            background: #1a1a1a;
+        }
+        
+        /* 顶部控制栏 */
+        #controls {
+            padding: 12px 20px;
+            background: linear-gradient(180deg, #2a2a2a 0%, #222 100%);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+            border-bottom: 1px solid #333;
+        }
+        
+        .control-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .control-label {
+            font-size: 12px;
+            color: #888;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        select, #controls button {
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        select {
+            background: #333;
+            border: 1px solid #444;
+            color: white;
+        }
+        
+        select:hover {
+            border-color: #00FF00;
+        }
+        
+        select:focus {
+            outline: none;
+            border-color: #00FF00;
+            box-shadow: 0 0 0 2px rgba(0, 255, 0, 0.2);
+        }
+        
+        #controls button {
+            background: #3a3a3a;
+            border: 1px solid #444;
+            color: white;
+        }
+        
+        #controls button:hover {
+            background: #4a4a4a;
+            border-color: #00FF00;
+        }
+        
+        #controls button.primary {
+            background: #4CAF50;
+            border-color: #4CAF50;
+        }
+        
+        #controls button.primary:hover {
+            background: #45a049;
+        }
+        
+        #btn-play {
+            min-width: 100px;
+        }
+        
+        #btn-play .btn-icon {
+            display: inline;
+        }
+        
+        #btn-play.playing {
+            background: #FF9800;
+            border-color: #FF9800;
+        }
+        
+        #current-date {
+            font-weight: 600;
+            color: #00FF00;
+            font-size: 14px;
+            padding: 6px 12px;
+            background: rgba(0, 255, 0, 0.1);
+            border-radius: 4px;
+            border: 1px solid rgba(0, 255, 0, 0.3);
+        }
+        
+        .ma-toggles {
+            display: flex;
+            gap: 12px;
+            font-size: 12px;
+        }
+        
+        .ma-toggles label {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            cursor: pointer;
+            padding: 4px 8px;
+            border-radius: 4px;
+            transition: background 0.2s;
+        }
+        
+        .ma-toggles label:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+        
+        .ma-toggles input[type="checkbox"] {
+            accent-color: #00FF00;
+        }
+        
+        .user-controls {
+            margin-left: auto;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        #user-display {
+            color: #00FF00;
+            cursor: pointer;
+            padding: 6px 12px;
+            background: rgba(0, 255, 0, 0.1);
+            border-radius: 4px;
+            font-size: 13px;
+            transition: all 0.2s;
+        }
+        
+        #user-display:hover {
+            background: rgba(0, 255, 0, 0.2);
+        }
+        
+        /* 仪表盘 */
+        #dashboard {
+            padding: 10px 20px;
+            background: #222;
+            display: flex;
+            justify-content: space-between;
+            border-bottom: 2px solid #333;
+        }
+        
+        .dash-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 5px 15px;
+        }
+        
+        .dash-label {
+            font-size: 10px;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 4px;
+        }
+        
+        .dash-value {
+            font-size: 16px;
+            font-weight: 600;
+            font-family: 'Monaco', 'Menlo', monospace;
+        }
+        
+        /* 右侧交易面板 */
+        #trade-panel {
+            width: 320px;
+            background: linear-gradient(180deg, #222 0%, #1a1a1a 100%);
+            border-left: 2px solid #333;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+        }
+        
+        .panel-section {
+            padding: 15px;
+            border-bottom: 1px solid #333;
+        }
+        
+        .panel-section:last-child {
+            border-bottom: none;
+        }
+        
+        .panel-title {
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #666;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .panel-title::before {
+            content: '';
+            width: 3px;
+            height: 12px;
+            background: #00FF00;
+            border-radius: 2px;
+        }
+        
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 6px 0;
+            font-size: 13px;
+        }
+        
+        .info-label {
+            color: #888;
+        }
+        
+        .info-value {
+            font-weight: 600;
+            font-family: 'Monaco', 'Menlo', monospace;
+        }
+        
+        /* 交易按钮 */
+        .trade-btn {
+            width: 100%;
+            padding: 14px;
+            margin-bottom: 8px;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.2s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .btn-buy {
+            background: linear-gradient(180deg, #00FF00 0%, #00cc00 100%);
+            color: #000;
+            box-shadow: 0 4px 15px rgba(0, 255, 0, 0.3);
+        }
+        
+        .btn-buy:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 255, 0, 0.4);
+        }
+        
+        .btn-sell {
+            background: linear-gradient(180deg, #FF4444 0%, #cc0000 100%);
+            color: #fff;
+            box-shadow: 0 4px 15px rgba(255, 0, 0, 0.3);
+        }
+        
+        .btn-sell:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(255, 0, 0, 0.4);
+        }
+        
+        .btn-close {
+            background: linear-gradient(180deg, #666 0%, #444 100%);
+            color: #fff;
+        }
+        
+        .btn-close:hover {
+            background: linear-gradient(180deg, #777 0%, #555 100%);
+        }
+
+        /* 输入框样式 */
+        input[type="number"] {
+            width: 100%;
+            padding: 10px 12px;
+            margin-bottom: 8px;
+            background: #2a2a2a;
+            border: 1px solid #444;
+            color: white;
+            border-radius: 6px;
+            font-size: 14px;
+            font-family: 'Monaco', 'Menlo', monospace;
+            transition: all 0.2s;
+        }
+        
+        input[type="number"]:focus {
+            outline: none;
+            border-color: #00FF00;
+            box-shadow: 0 0 0 2px rgba(0, 255, 0, 0.2);
+        }
+        
+        /* 快捷按钮 */
+        .quick-btns {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 6px;
+            margin: 10px 0;
+        }
+        
+        .quick-btns button {
+            padding: 8px;
+            font-size: 11px;
+            background: #333;
+            border: 1px solid #444;
+            color: #aaa;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .quick-btns button:hover {
+            background: #444;
+            color: white;
+            border-color: #00FF00;
+        }
+        
+        /* 止损止盈设置 */
+        .risk-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        
+        .risk-item label {
+            display: block;
+            font-size: 11px;
+            color: #888;
+            margin-bottom: 4px;
+        }
+        
+        .trailing-options {
+            display: flex;
+            gap: 15px;
+            margin: 10px 0;
+        }
+        
+        .trailing-options label {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            color: #888;
+            cursor: pointer;
+        }
+        
+        .trailing-options input[type="checkbox"] {
+            accent-color: #00FF00;
+        }
+        
+        /* 盈亏颜色 */
+        .pnl-positive { color: #00FF00 !important; }
+        .pnl-negative { color: #FF4444 !important; }
+
+        /* 交易记录 */
+        .trade-item {
+            display: grid;
+            grid-template-columns: 50px 45px 50px 60px 70px;
+            padding: 6px 4px;
+            border-bottom: 1px solid #2a2a2a;
+            font-size: 11px;
+            font-family: 'Monaco', 'Menlo', monospace;
+        }
+        
+        .trade-item:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+        
+        .trade-item span {
+            text-align: right;
+        }
+        
+        .trade-item span:first-child {
+            text-align: left;
+            color: #888;
+        }
+        
+        #trade-list {
+            max-height: 200px;
+            overflow-y: auto;
+            background: #1a1a1a;
+            border: 1px solid #333;
+            border-radius: 4px;
+        }
+        
+        #trade-list::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        #trade-list::-webkit-scrollbar-track {
+            background: #1a1a1a;
+        }
+        
+        #trade-list::-webkit-scrollbar-thumb {
+            background: #444;
+            border-radius: 3px;
+        }
+        
+        /* 资金曲线 */
+        #equity-chart {
+            width: 100%;
+            height: 100px;
+            background: #1a1a1a;
+            border: 1px solid #333;
+            border-radius: 4px;
+        }
+        
+        /* 重置按钮 */
+        .reset-btn {
+            width: 100%;
+            padding: 10px;
+            background: #333;
+            border: 1px solid #444;
+            color: #888;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.2s;
+        }
+        
+        .reset-btn:hover {
+            background: #444;
+            color: white;
+            border-color: #FF4444;
+        }
+        
+        /* 快捷键提示 */
+        .hotkey-hint {
+            font-size: 10px;
+            color: #555;
+            text-align: center;
+            padding: 10px;
+            border-top: 1px solid #333;
+        }
+        
+        .hotkey-hint kbd {
+            background: #333;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: 'Monaco', 'Menlo', monospace;
+            margin: 0 2px;
+        }
+        
+        /* 提示信息样式 */
+        .tooltip {
+            position: relative;
+        }
+        
+        .tooltip::after {
+            content: attr(data-tip);
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #333;
+            color: white;
+            padding: 6px 10px;
+            border-radius: 4px;
+            font-size: 11px;
+            white-space: nowrap;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.2s;
+            z-index: 100;
+        }
+        
+        .tooltip:hover::after {
+            opacity: 1;
+            visibility: visible;
+        }
+        
+        /* 加载提示 */
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.85);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s;
+        }
+        
+        .loading-overlay.show {
+            opacity: 1;
+            visibility: visible;
+        }
+        
+        .loading-spinner {
+            width: 50px;
+            height: 50px;
+            border: 3px solid #333;
+            border-top-color: #00FF00;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        .loading-text {
+            color: #00FF00;
+            margin-top: 15px;
+            font-size: 14px;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        /* Toast 通知 */
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: linear-gradient(135deg, #2196f3 0%, #42a5f5 100%);
+            color: white;
+            padding: 14px 28px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
+            z-index: 2000;
+            opacity: 0;
+            transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        }
+        
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+        
+        /* 快捷键帮助面板 */
+        .shortcut-help {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.9);
+            background: linear-gradient(180deg, #2a2a2a 0%, #1a1a1a 100%);
+            border: 2px solid #444;
+            border-radius: 12px;
+            padding: 25px 30px;
+            z-index: 1500;
+            min-width: 400px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        }
+        
+        .shortcut-help.show {
+            opacity: 1;
+            visibility: visible;
+            transform: translate(-50%, -50%) scale(1);
+        }
+        
+        .shortcut-help-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #00FF00;
+            margin-bottom: 20px;
+            text-align: center;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #333;
+        }
+        
+        .shortcut-help-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        
+        .shortcut-group {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 12px;
+            border-radius: 8px;
+        }
+        
+        .shortcut-group-title {
+            font-size: 12px;
+            font-weight: 600;
+            color: #888;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 10px;
+        }
+        
+        .shortcut-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 5px 0;
+            font-size: 13px;
+            color: #ccc;
+        }
+        
+        .shortcut-item kbd {
+            background: linear-gradient(180deg, #444 0%, #333 100%);
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-family: 'Monaco', 'Menlo', monospace;
+            font-size: 11px;
+            color: #00FF00;
+            min-width: 45px;
+            text-align: center;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+        }
+    </style>
+</head>
+<body>
+    <div id="loading-overlay" class="loading-overlay">
+        <div class="loading-spinner"></div>
+        <div class="loading-text">加载中...</div>
+    </div>
+    
+    <div id="main-content">
+        <div id="controls">
+            <div class="control-group">
+                <span class="control-label">股票</span>
+                <select id="dataset-select" onchange="changeDataset()">
+                    <option value="" disabled selected>选择股票...</option>
+                </select>
+            </div>
+            
+            <div class="control-group">
+                <span class="control-label">周期</span>
+                <select id="timeframe-select" onchange="changeTimeframe()">
+                    <option value="1min" selected>1分钟</option>
+                    <option value="2min">2分钟</option>
+                    <option value="5min">5分钟</option>
+                    <option value="15min">15分钟</option>
+                </select>
+            </div>
+            
+            <button onclick="loadRandomDay()" class="primary tooltip" data-tip="加载随机交易日 (R键)">🎲 随机日</button>
+            <button id="btn-play" onclick="togglePlay()" class="tooltip" data-tip="空格键 播放/暂停"><span class="btn-icon">▶</span> 播放</button>
+            
+            <div class="control-group">
+                <span class="control-label">速度</span>
+                <select id="speed-select" onchange="changeSpeed()">
+                    <option value="1000">1秒</option>
+                    <option value="500">0.5秒</option>
+                    <option value="250" selected>0.25秒</option>
+                    <option value="125">0.125秒</option>
+                    <option value="50">0.05秒</option>
+                </select>
+            </div>
+            
+            <span id="current-date">请选择股票开始训练</span>
+            
+            <div class="ma-toggles">
+                <label><input type="checkbox" id="chk-ema9" onchange="updateChart()"> EMA9</label>
+                <label><input type="checkbox" id="chk-ema20" onchange="updateChart()"> EMA20</label>
+                <label><input type="checkbox" id="chk-sma50" onchange="updateChart()"> SMA50</label>
+                <label><input type="checkbox" id="chk-sma200" onchange="updateChart()"> SMA200</label>
+            </div>
+            
+            <div class="user-controls">
+                <button onclick="toggleShortcutHelp()" class="tooltip" data-tip="按H键显示">⌨️ 快捷键</button>
+                <span id="user-display" onclick="window.location.href='login.html'">👤 未登录</span>
+                <button onclick="window.location.href='leaderboard.html'">🏆 排行榜</button>
+                <button id="save-session-btn" onclick="saveSession()" style="background: #4CAF50; display: none;">💾 保存</button>
+            </div>
+        </div>
+        
+        <div id="dashboard">
+            <div class="dash-item">
+                <span class="dash-label">时间</span>
+                <span class="dash-value" id="val-time">--:--</span>
+            </div>
+            <div class="dash-item">
+                <span class="dash-label">最新价</span>
+                <span class="dash-value" id="val-close" style="color: #fff;">--</span>
+            </div>
+            <div class="dash-item">
+                <span class="dash-label">VWAP</span>
+                <span class="dash-value" id="val-vwap" style="color: #FFA500;">--</span>
+            </div>
+            <div class="dash-item">
+                <span class="dash-label">ATR</span>
+                <span class="dash-value" id="val-atr" style="color: #00FFFF;">--</span>
+            </div>
+            <div class="dash-item">
+                <span class="dash-label">成交量</span>
+                <span class="dash-value" id="val-vol" style="color: #888;">--</span>
+            </div>
+        </div>
+        
+        <div id="chart-container"></div>
+    </div>
+
+    <div id="trade-panel">
+        <div class="panel-section">
+            <div class="panel-title">账户概览</div>
+            <div class="info-row">
+                <span class="info-label">初始资金</span>
+                <span class="info-value" id="acc-initial">$100,000.00</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">账户净值</span>
+                <span class="info-value" id="acc-equity">$100,000.00</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">可用余额</span>
+                <span class="info-value" id="acc-balance">$100,000.00</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">浮动盈亏</span>
+                <span class="info-value" id="acc-unrealized">$0.00</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">已结盈亏</span>
+                <span class="info-value" id="acc-realized">$0.00</span>
+            </div>
+        </div>
+
+        <div class="panel-section">
+            <div class="panel-title">交易设置</div>
+            <label class="info-label" style="display: block; margin-bottom: 6px; font-size: 11px;">交易数量</label>
+            <input type="number" id="trade-qty" value="100" min="1" placeholder="输入股数">
+            
+            <div class="quick-btns">
+                <button onclick="setQuickQty(0.25)">25%</button>
+                <button onclick="setQuickQty(0.5)">50%</button>
+                <button onclick="setQuickQty(0.75)">75%</button>
+                <button onclick="setQuickQty(1.0)">全仓</button>
+            </div>
+            
+            <div class="info-row" style="margin: 12px 0 8px;">
+                <span class="info-label" style="font-size: 11px;">风险模式</span>
+                <select id="risk-mode" onchange="updateRiskLabels()" style="background: #2a2a2a; color: white; border: 1px solid #444; padding: 4px 8px; border-radius: 4px; font-size: 12px;">
+                    <option value="pct">百分比 (%)</option>
+                    <option value="atr">ATR 倍数</option>
+                </select>
+            </div>
+
+            <div class="risk-row">
+                <div class="risk-item">
+                    <label id="lbl-sl">止损 (%)</label>
+                    <input type="number" id="input-sl" value="1.0" step="0.1">
+                </div>
+                <div class="risk-item">
+                    <label id="lbl-tp">止盈 (%)</label>
+                    <input type="number" id="input-tp" value="2.0" step="0.1">
+                </div>
+            </div>
+            
+            <div class="trailing-options">
+                <label>
+                    <input type="checkbox" id="chk-trailing-sl">
+                    移动止损
+                </label>
+                <label>
+                    <input type="checkbox" id="chk-trailing-tp">
+                    移动止盈
+                </label>
+            </div>
+
+            <button class="trade-btn btn-buy" onclick="executeTrade('buy')">📈 买入做多 (B)</button>
+            <button class="trade-btn btn-sell" onclick="executeTrade('sell')">📉 卖出做空 (S)</button>
+            <button class="trade-btn btn-close" onclick="closePosition()">⏹ 平仓 (C)</button>
+        </div>
+
+        <div class="panel-section">
+            <div class="panel-title">当前持仓</div>
+            <div class="info-row">
+                <span class="info-label">方向</span>
+                <span class="info-value" id="pos-side">--</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">数量</span>
+                <span class="info-value" id="pos-qty">0</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">开仓均价</span>
+                <span class="info-value" id="pos-price">$0.00</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">持仓盈亏</span>
+                <span class="info-value" id="pos-pnl">$0.00</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">盈亏比例</span>
+                <span class="info-value" id="pos-pnl-pct">0.00%</span>
+            </div>
+        </div>
+        
+        <div class="panel-section">
+            <div class="panel-title">资金曲线</div>
+            <div id="equity-chart"></div>
+        </div>
+
+        <div class="panel-section">
+            <div class="panel-title">统计数据</div>
+            <div class="info-row">
+                <span class="info-label">总交易</span>
+                <span class="info-value" id="stat-count">0 笔</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">胜率</span>
+                <span class="info-value" id="stat-winrate">0.0%</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">盈亏比</span>
+                <span class="info-value" id="stat-ratio">0.00</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">总收益</span>
+                <span class="info-value" id="stat-return">0.00%</span>
+            </div>
+        </div>
+
+        <div class="panel-section" style="flex: 1; min-height: 0; display: flex; flex-direction: column;">
+            <div class="panel-title">交易记录</div>
+            <div id="trade-list">
+                <div style="color: #555; text-align: center; padding: 20px; font-size: 12px;">暂无交易记录</div>
+            </div>
+        </div>
+        
+        <div class="panel-section">
+            <button class="reset-btn" onclick="resetAccount()">🔄 重置账户</button>
+        </div>
+        
+        <div class="hotkey-hint">
+            快捷键: <kbd>H</kbd> 帮助 <kbd>B</kbd> 买入 <kbd>S</kbd> 卖出 <kbd>C</kbd> 平仓 <kbd>Space</kbd> 播放
+        </div>
+    </div>
+
+    <!-- 快捷键帮助面板 -->
+    <div id="shortcut-help" class="shortcut-help">
+        <div class="shortcut-help-title">⌨️ 快捷键帮助</div>
+        <div class="shortcut-help-content">
+            <div class="shortcut-group">
+                <div class="shortcut-group-title">交易操作</div>
+                <div class="shortcut-item"><kbd>B</kbd> 买入做多</div>
+                <div class="shortcut-item"><kbd>S</kbd> 卖出做空</div>
+                <div class="shortcut-item"><kbd>C</kbd> 平仓</div>
+            </div>
+            <div class="shortcut-group">
+                <div class="shortcut-group-title">播放控制</div>
+                <div class="shortcut-item"><kbd>Space</kbd> 播放/暂停</div>
+                <div class="shortcut-item"><kbd>→</kbd> 下一根K线</div>
+                <div class="shortcut-item"><kbd>←</kbd> 上一根K线</div>
+                <div class="shortcut-item"><kbd>↑</kbd> 加快速度</div>
+                <div class="shortcut-item"><kbd>↓</kbd> 减慢速度</div>
+                <div class="shortcut-item"><kbd>R</kbd> 随机换天</div>
+            </div>
+            <div class="shortcut-group">
+                <div class="shortcut-group-title">快速下单</div>
+                <div class="shortcut-item"><kbd>1</kbd> 25% 仓位</div>
+                <div class="shortcut-item"><kbd>2</kbd> 50% 仓位</div>
+                <div class="shortcut-item"><kbd>3</kbd> 75% 仓位</div>
+                <div class="shortcut-item"><kbd>4</kbd> 100% 仓位</div>
+            </div>
+            <div class="shortcut-group">
+                <div class="shortcut-group-title">其他</div>
+                <div class="shortcut-item"><kbd>H</kbd> 显示/隐藏帮助</div>
+                <div class="shortcut-item"><kbd>Esc</kbd> 关闭帮助</div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
